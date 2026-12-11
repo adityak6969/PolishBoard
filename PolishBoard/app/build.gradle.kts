@@ -77,4 +77,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    testImplementation(libs.junit)
 }

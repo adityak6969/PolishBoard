@@ -89,19 +89,20 @@ Input: $text
 
         return when (format) {
             PromptFormat.CHATML ->
-                "<|im_start|>system\nYou are an expert English writing assistant. Output only the 3 rewritten options.<|im_end|>\n<|im_start|>user\n$userBlock<|im_end|>\n<|im_start|>assistant\n1."
+                "<|im_start|>system\nYou are an expert English writing assistant. Output only the 3 rewritten options.<|im_end|>\n<|im_start|>user\n$userBlock<|im_end|>\n<|im_start|>assistant\n"
             PromptFormat.GEMMA ->
-                "<bos><start_of_turn>user\n$userBlock<end_of_turn>\n<start_of_turn>model\n1."
+                "<bos><start_of_turn>user\n$userBlock<end_of_turn>\n<start_of_turn>model\n"
         }
     }
 
     private fun parseSuggestions(raw: String, original: String): List<String> {
-        val full = "1.$raw"
+        val output = raw
             .replace("<|im_end|>", "")
+            .replace("<|endoftext|>", "")
             .replace("<end_of_turn>", "")
             .trim()
 
-        val lines = full.lines()
+        return output.lines()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .mapNotNull { line ->
@@ -110,7 +111,6 @@ Input: $text
             }
             .filter { it.isNotBlank() && !it.equals(original, ignoreCase = false) }
             .distinct()
-
-        return if (lines.isNotEmpty()) lines.take(3) else listOf(full.removePrefix("1.").trim())
+            .take(3)
     }
 }

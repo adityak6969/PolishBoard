@@ -57,6 +57,8 @@ class PolishKeyboardService : InputMethodService() {
     private var polishJob: Job? = null
     private var currentPolishOriginal = ""
     private var currentPolishWasSelection = false
+    private var polishReplaceBeforeCursorLength = 0
+    private var polishReplaceAfterCursorLength = 0
     private var currentPolishStyle = PolishStyle.NATURAL
     private var speechRecognizer: SpeechRecognizer? = null
     private var isListening = false
@@ -377,22 +379,37 @@ class PolishKeyboardService : InputMethodService() {
     }
 
     private fun triggerAiPolish() {
+        if (isPasswordField()) {
+            Toast.makeText(this, "AI Polish is disabled in password fields.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val ic = currentInputConnection ?: return
         val selected = ic.getSelectedText(0)?.toString()?.trim()
         if (!selected.isNullOrEmpty()) {
             currentPolishOriginal = selected
             currentPolishWasSelection = true
+            polishReplaceBeforeCursorLength = 0
+            polishReplaceAfterCursorLength = 0
         } else {
-            val before = ic.getTextBeforeCursor(500, 0)?.toString()?.trim() ?: ""
-            if (before.isEmpty()) {
+            val sentence = currentSentenceForPolishing() ?: run {
                 Toast.makeText(this, "Type a sentence first to polish.", Toast.LENGTH_SHORT).show()
                 return
             }
-            currentPolishOriginal = before
+            currentPolishOriginal = sentence.text
             currentPolishWasSelection = false
+            polishReplaceBeforeCursorLength = sentence.beforeCursorLength
+            polishReplaceAfterCursorLength = sentence.afterCursorLength
         }
         switchPanel(PanelMode.AI_POLISH)
         runPolish(currentPolishOriginal, currentPolishStyle)
+    }
+
+    private fun currentSentenceForPolishing(): PolishSentenceRange? {
+        val ic = currentInputConnection ?: return null
+        val before = ic.getTextBeforeCursor(512, 0)?.toString() ?: return null
+        val after = ic.getTextAfterCursor(512, 0)?.toString() ?: return null
+        return findPolishSentenceRange(before, after)
     }
 
     private fun runPolish(text: String, style: PolishStyle) {
@@ -414,10 +431,7 @@ class PolishKeyboardService : InputMethodService() {
         if (currentPolishWasSelection) {
             ic.commitText(polished, 1)
         } else {
-            val before = ic.getTextBeforeCursor(500, 0)?.toString() ?: ""
-            if (before.isNotEmpty()) {
-                ic.deleteSurroundingText(before.length, 0)
-            }
+            ic.deleteSurroundingText(polishReplaceBeforeCursorLength, polishReplaceAfterCursorLength)
             ic.commitText(polished, 1)
         }
     }
