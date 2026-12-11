@@ -188,16 +188,15 @@ class KeyboardLayoutView(
                 textSize = if (def.label.length > 2) 13f else 18f
                 typeface = if (def.isAccent || def.isSpecial) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 setTextColor(if (def.isAccent) colors.keyAccentText else colors.keyText)
+                val keyColor = when {
+                    def.isAccent -> colors.keyAccentBg
+                    def.isActive -> colors.keyAccentBg
+                    def.isSpecial -> colors.keySpecialBg
+                    else -> colors.keyBg
+                }
                 val bg = GradientDrawable().apply {
                     cornerRadius = dp(6).toFloat()
-                    setColor(
-                        when {
-                            def.isAccent -> colors.keyAccentBg
-                            def.isActive -> colors.keyAccentBg
-                            def.isSpecial -> colors.keySpecialBg
-                            else -> colors.keyBg
-                        }
-                    )
+                    setColor(keyColor)
                 }
                 background = bg
                 layoutParams = LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, def.weight).apply {
